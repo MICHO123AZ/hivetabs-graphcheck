@@ -2,6 +2,11 @@
 
 # HiveTabs GraphCheck
 
+[![Graph checks](https://github.com/MICHO123AZ/hivetabs-graphcheck/actions/workflows/test.yml/badge.svg)](https://github.com/MICHO123AZ/hivetabs-graphcheck/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/MICHO123AZ/hivetabs-graphcheck)](https://github.com/MICHO123AZ/hivetabs-graphcheck/releases/latest)
+
+**[Try the live demo](https://micho123az.github.io/hivetabs-graphcheck/)** · [Download](https://github.com/MICHO123AZ/hivetabs-graphcheck/releases/latest) · [Benchmark data](benchmarks/README.md) · [Research](RESEARCH.md) · [Roadmap](ROADMAP.md)
+
 **Your solver says it’s a tie. Is it?** Two graph assignments can both cost
 `1.0` in floating point while one is cheaper by exactly 1/10¹⁸.
 HiveTabs checks your answer with fractions. If it finds a better solution
@@ -17,11 +22,51 @@ a graph cut with an example students can solve by hand.
 
 [Try the example](#find-the-cheapest-cut) · [Check a near tie](#catch-a-rounding-error) · [Input format](#use-your-own-data) · [Python API](#python-api) · [Search limits](#why-the-search-works)
 
+## Why this matters for open source
+
+When two solvers disagree, another maintainer needs a way to reproduce the
+problem. Share a small graph, a set of labels and one command. HiveTabs
+returns the exact cost and, if the search completes, a minimizing assignment.
+You can keep that example in your own test suite.
+
+| If you are… | Try this |
+| --- | --- |
+| Maintaining a graph library | Check a change against a [false tie](examples/near-tie.json) that slips through a rounded cost comparison. |
+| Testing a heuristic | Compare its labels with the optimum on small inputs. Use the gap to quantify the cost of a shortcut. |
+| Teaching graph cuts | [Move two vertices](https://micho123az.github.io/hivetabs-graphcheck/#cut) and explain why one crossing edge is unavoidable. |
+| Reproducing an experiment | [Replay the suite](benchmarks/README.md) and compare exact answers with an independent implementation. |
+
+Our [research background](RESEARCH.md) explains why we chose this problem.
+The [roadmap](ROADMAP.md) describes how we plan to make solver disagreements easier to diagnose.
+
+## How fast is it?
+
+HiveTabs agreed with exhaustive enumeration on **360 of 360 synthetic graphs**.
+It finished faster on **185**. The size of the search space made a big difference.
+
+| Assignments | HiveTabs median | Enumeration median | HiveTabs faster |
+| --- | ---: | ---: | ---: |
+| 8–64 | 0.1845 ms | 0.0842 ms | 0/120 |
+| 243–256 | 0.4691 ms | 0.4934 ms | 66/120 |
+| 4,096–6,561 | 1.1690 ms | 11.5322 ms | 119/120 |
+
+The largest group had a **10.27× median speedup** over enumeration, computed
+as the median of per-graph time ratios. On the smallest cases enumeration
+won every time. For two terminals, NetworkX minimum cut beat HiveTabs on
+31 of the 40 largest cases. This is a small-graph reference tool.
+
+These are five-trial measurements on one machine. [Explore the chart](https://micho123az.github.io/hivetabs-graphcheck/#speed),
+[inspect raw timings](benchmarks/results.csv) or [reproduce the comparison](benchmarks/README.md).
+
+```sh
+python benchmarks/verify.py
+```
+
 ## Find the cheapest cut
 
-Download or clone the repository, extract it, and open [demo.html](demo.html)
-in your browser. GitHub shows the HTML source. The local demo runs without
-Python. Switch **x** and **y** between West and East, then compare your score
+[Play online](https://micho123az.github.io/hivetabs-graphcheck/#cut) or extract the source ZIP
+and open [demo.html](demo.html) locally. The examples work without Python.
+Switch **x** and **y** between West and East, then compare your score
 with the optimum. The dashed edges are the ones you pay for.
 
 ```text
@@ -149,4 +194,5 @@ inputs and incomplete searches. [Read the tests](tests/test_graph.py).
 
 Found a disagreement with your solver? Reduce it to a small synthetic graph
 and include the labels, exact weights, expected score and Python version.
-See [Contributing](CONTRIBUTING.md). Please keep private inputs out of reports.
+See [Contributing](CONTRIBUTING.md), [submit a case](https://github.com/MICHO123AZ/hivetabs-graphcheck/issues/new/choose)
+or [report a security issue privately](SECURITY.md). Keep private inputs out of reports.

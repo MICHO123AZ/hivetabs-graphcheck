@@ -18,3 +18,13 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/test.yml
+!/.github/ISSUE_TEMPLATE/
+!/.github/ISSUE_TEMPLATE/*.yml
+!/ROADMAP.md
+!/RESEARCH.md
+!/SECURITY.md
+!/benchmarks/
+!/benchmarks/run.py
+!/benchmarks/verify.py
+!/benchmarks/results.csv
+!/benchmarks/README.md

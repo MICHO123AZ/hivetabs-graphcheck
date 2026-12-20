@@ -1,0 +1,30 @@
+name: Solver disagreement
+description: Report a small example with a surprising score, label or search result.
+title: "[Check] "
+body:
+  - type: markdown
+    attributes:
+      value: "Only share synthetic or public data. Use the repository Security tab for sensitive reports."
+  - type: textarea
+    id: graph
+    attributes:
+      label: Minimal graph and proposed labels
+      description: Include exact JSON weights. Quote fractions and decimals.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: Include Python version, HiveTabs version and node limit.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reasoning
+    attributes:
+      label: Expected answer
+      description: How did you check it? Include the competing solver or hand calculation if possible.
+    validations:
+      required: true

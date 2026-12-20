@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hivetabs-graphcheck"
-version = "0.1.0"
+version = "0.1.1"
 description = "Exact reference checks for small weighted graph 0-extension problems"
 requires-python = ">=3.11"
 readme = "README.md"

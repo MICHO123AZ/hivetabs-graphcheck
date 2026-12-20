@@ -1,0 +1,18 @@
+name: Benchmark case or integration
+description: Suggest an input family, comparison or example for another tool.
+title: "[Example] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to verify?
+      description: Name the solver or workflow, graph size and what a user should learn.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Example and expected result
+      description: Share a tiny public example or generator, any reuse terms and a way to check the result. Remove private data.
+    validations:
+      required: true
