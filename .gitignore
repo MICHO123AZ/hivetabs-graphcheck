@@ -14,6 +14,8 @@
 !/examples/*.json
 !/assets/
 !/assets/hivetabs.png
+!/assets/graph-cut.jpg
+!/assets/benchmark.jpg
 !/demo.html
 !/.github/
 !/.github/workflows/

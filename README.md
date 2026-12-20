@@ -9,14 +9,8 @@
 
 **Your solver says it’s a tie. Is it?** Two graph assignments can both cost
 `1.0` in floating point while one is cheaper by exactly 1/10¹⁸.
-HiveTabs checks your answer with fractions. If it finds a better solution
-and completes the search, you get the new labels and the exact saving.
-
-GraphCheck is a Python reference solver for small **0-extension** problems.
-You fix a few vertices as terminals, assign every other vertex to one of them,
-and pay for edges according to the distance between their labels.
-Use it to test an optimization heuristic, reproduce a rounding bug, or teach
-a graph cut with an example students can solve by hand.
+HiveTabs checks small graph labelings with exact fractions. When the search
+finishes, you get a best assignment and the exact gap to your answer.
 
 **Python 3.11+** · **No runtime dependencies** · **Offline** · [MIT](LICENSE)
 
@@ -24,31 +18,50 @@ a graph cut with an example students can solve by hand.
 
 ## Why this matters for open source
 
-When two solvers disagree, another maintainer needs a way to reproduce the
-problem. Share a small graph, a set of labels and one command. HiveTabs
-returns the exact cost and, if the search completes, a minimizing assignment.
-You can keep that example in your own test suite.
+When two graph solvers disagree, a maintainer needs a case they can run.
+With HiveTabs, a bug report can be as small as a graph, a set of labels
+and one command. Once the bug is fixed, the same example can become a
+[regression test](RESEARCH.md#a-regression-test-you-can-adapt).
 
-| If you are… | Try this |
-| --- | --- |
-| Maintaining a graph library | Check a change against a [false tie](examples/near-tie.json) that slips through a rounded cost comparison. |
-| Testing a heuristic | Compare its labels with the optimum on small inputs. Use the gap to quantify the cost of a shortcut. |
-| Teaching graph cuts | [Move two vertices](https://micho123az.github.io/hivetabs-graphcheck/#cut) and explain why one crossing edge is unavoidable. |
-| Reproducing an experiment | [Replay the suite](benchmarks/README.md) and compare exact answers with an independent implementation. |
+- **Library maintainers** can [catch a rounding error](#catch-a-rounding-error)
+  that a comparison of rounded costs would miss.
+- **Algorithm developers** can measure how much a shortcut costs on small
+  inputs and [compare results with NetworkX](benchmarks/README.md#compare-with-a-specialized-solver).
+- **Teachers and students** can [solve a cut by hand](#find-the-cheapest-cut)
+  and check the reasoning in Python.
 
-Our [research background](RESEARCH.md) explains why we chose this problem.
-The [roadmap](ROADMAP.md) describes how we plan to make solver disagreements easier to diagnose.
+## Where we’re headed
+
+**Our next goal is to shrink a failing graph automatically.** Imagine two
+solvers disagree on a graph with hundreds of edges. We want to remove edges
+one at a time, keeping each change only if the disagreement survives. That
+would give maintainers a smaller case to inspect, share and test.
+
+Today, HiveTabs checks small examples you supply. The automatic reduction
+tool is planned. Longer term, we want to explore similar checks for resource
+allocation and fairness. [Read the roadmap](ROADMAP.md) or
+[suggest a case](https://github.com/MICHO123AZ/hivetabs-graphcheck/issues/new/choose).
 
 ## How fast is it?
 
 HiveTabs agreed with exhaustive enumeration on **360 of 360 synthetic graphs**.
 It finished faster on **185**. The size of the search space made a big difference.
 
-| Assignments | HiveTabs median | Enumeration median | HiveTabs faster |
-| --- | ---: | ---: | ---: |
-| 8–64 | 0.1845 ms | 0.0842 ms | 0/120 |
-| 243–256 | 0.4691 ms | 0.4934 ms | 66/120 |
-| 4,096–6,561 | 1.1690 ms | 11.5322 ms | 119/120 |
+<p align="center">
+  <img src="assets/benchmark.jpg" width="510" alt="Median solve times for three search sizes. Enumeration won the smallest group, the middle group was close, and HiveTabs won most of the largest group. Exact figures follow.">
+</p>
+
+<details>
+<summary>Read all six median times as text</summary>
+
+- **8–64 assignments** — HiveTabs 0.1845 ms, enumeration 0.0842 ms.
+- **243–256 assignments** — HiveTabs 0.4691 ms, enumeration 0.4934 ms.
+- **4,096–6,561 assignments** — HiveTabs 1.1690 ms, enumeration 11.5322 ms.
+
+</details>
+
+HiveTabs was faster on **0 of 120** small cases, **66 of 120** medium
+cases and **119 of 120** large cases.
 
 The largest group had a **10.27× median speedup** over enumeration, computed
 as the median of per-graph time ratios. On the smallest cases enumeration
@@ -66,20 +79,20 @@ python benchmarks/verify.py
 
 [Play online](https://micho123az.github.io/hivetabs-graphcheck/#cut) or extract the source ZIP
 and open [demo.html](demo.html) locally. The examples work without Python.
-Switch **x** and **y** between West and East, then compare your score
-with the optimum. The dashed edges are the ones you pay for.
 
-```text
-west ----3---- x ----1/2---- y ----2---- east
-```
+This is a **0-extension** problem. West and East are fixed terminals.
+Assign each of **x** and **y** to one of them. In this example you pay the
+weight of each edge whose endpoints are on different sides. The dashed
+red edge shows where you pay.
 
-| Assignment | Edge cut | Cost |
-| --- | --- | --- |
-| x and y both east | west to x | 3 |
-| x west, y east | x to y | 1/2 |
+<p align="center">
+  <img src="assets/graph-cut.jpg" width="620" alt="West, x, y and East form a path with weights 3, 1/2 and 2. Moving x west shifts the cut from the first edge to the middle edge.">
+</p>
 
-Every path between the fixed endpoints must change sides at least once.
-Cutting only the cheapest edge achieves that lower bound and saves **5/2**.
+With **both vertices east**, the West–x edge costs **3**. Move **x west**
+and keep **y east**. Now only the x–y edge crosses, so the cost falls to
+**1/2**. Every path from West to East has to cross at least once. Cutting
+only the cheapest edge achieves that lower bound and saves **5/2**.
 
 ### Run the same check in Python
 
