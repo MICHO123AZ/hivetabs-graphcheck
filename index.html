@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HiveTabs GraphCheck · Can you trust your graph solver?</title>
+<meta name="description" content="Find a graph cut, reveal a rounding error and compare exact search with enumeration on 360 graphs.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f4;color:#102334;font:16px/1.5 system-ui,sans-serif}
+main{width:min(920px,94%);margin:clamp(10px,3vw,34px) auto}
+header{background:#0d192b;border-radius:20px;overflow:hidden}
+img{display:block;width:100%;height:auto}
+article{border:1px solid #d6e0df;background:white;border-radius:20px;margin-top:16px;padding:clamp(16px,4vw,36px)}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.12;letter-spacing:-.04em;margin:0 0 10px}
+p{margin:0;color:#435464;max-width:70ch}
+.graph{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr auto;align-items:center;margin:32px 0 12px}
+.node{display:grid;place-items:center;width:clamp(48px,10vw,76px);gap:5px;font-weight:650;font-size:14px}
+button{color:inherit;cursor:pointer;font:inherit;font-weight:650;border:1px solid #b1c5c6;background:white;padding:10px 16px;border-radius:10px}
+button:hover{border-color:#102334;box-shadow:0 3px 8px #0e23321c}
+button:focus-visible,summary:focus-visible{outline:3px solid #3151e5;outline-offset:4px}
+.tile{width:clamp(46px,8vw,64px);height:clamp(46px,8vw,64px);display:grid;place-items:center;border-radius:50%;font-size:22px;padding:0}
+.fixed{border-radius:14px;font-size:16px}
+.west{background:#b4eee0;color:#07483f;border:2px solid #237c6b}
+.east{background:#ffe0b0;color:#6b3603;border:2px solid #c17b2a}
+.edge{height:0;border-top:3px solid #afbfbd;position:relative;display:grid;justify-items:center;top:-14px}
+.edge span{position:absolute;background:white;font:650 16px/24px ui-monospace,monospace;bottom:9px}
+.edge.cut{border-top:4px dashed #b54328;color:#a52a13}
+.edge.cut::after{content:"cut";font-weight:700;font-size:13px;top:3px;position:absolute}
+.result{display:flex;align-items:center;gap:clamp(14px,4vw,36px);flex-wrap:wrap;background:#eff5f5;padding:18px;border-radius:12px;margin:20px 0 14px}
+.stat{display:grid;font-size:14px;color:#425560}
+strong{font:700 28px/1.4 ui-monospace,monospace;color:#122735}
+#hint{flex:1 1 200px;color:#213b4d;font-size:15px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#best{background:#133345;color:white;border-color:#133345}
+details{border-top:1px solid #d6e0df;margin-top:24px;padding-top:16px}
+summary{font-weight:650;cursor:pointer}
+details p{margin:12px 0}
+pre{background:#102334;color:#c7f7e3;padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{padding:16px 8px;font-size:14px;color:#495f6a}
+a{color:#075d60;text-underline-offset:3px;font-weight:650}
+nav{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;font-size:14px;padding:14px 4px 0}
+nav a:last-child{margin-left:auto}
+article{scroll-margin:12px}
+h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}
+.tag{letter-spacing:.11em;text-transform:uppercase;font:bold 12px/1.5 system-ui;color:#186058;margin-bottom:10px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.compare>div{background:#edf5f4;border-radius:12px;padding:16px}
+.compare code{display:block;color:#094b47;font-size:clamp(16px,2.4vw,23px);line-height:1.6;overflow-wrap:anywhere}
+.compare small{color:#364e59;display:block;margin-bottom:6px}
+.shift{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 0}
+#digits{flex:1;accent-color:#086864;min-width:100px;height:26px}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.switch button[aria-pressed=true]{color:white;background:#14384d}
+.chart{background:#f3f6f7;padding:18px;border-radius:12px;margin:18px 0}
+.track{background:#dce4e8;border-radius:6px;height:16px;margin:6px 0 14px}
+.track div{height:100%;border-radius:6px;background:#137465}
+#enumBar{background:#bc6819}
+.row{display:flex;justify-content:space-between;font-size:15px;gap:6px}
+.row b{font-variant-numeric:tabular-nums}
+.guide{margin:12px 0 0}
+.linkrow{display:flex;gap:8px 24px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:620px){.compare{grid-template-columns:1fr}nav a:last-child{margin-left:0}nav{gap:8px 14px}.switch button{padding:9px 10px;font-size:14px}.chart{padding:12px}}
+@media(max-width:500px){.node{font-size:12px}.edge span{font-size:13px}.result{padding:12px}.actions button{font-size:14px;padding:10px 12px}.fixed{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="assets/hivetabs.png" alt="HiveTabs GraphCheck"></header>
+<nav aria-label="Explore"><a href="#cut">Cut puzzle</a><a href="#precision">Rounding</a><a href="#speed">Benchmarks</a><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck">GitHub ↗</a></nav>
+<article id="cut">
+<p class="tag">01 · Solve a graph by hand</p>
+<h1>Can you find the cheapest cut?</h1>
+<p>West and East are fixed. Select <b>x</b> or <b>y</b> to switch its side. You pay the weight of every edge that connects different sides.</p>
+<noscript>Enable JavaScript for the controls. The minimum cost is 1/2 when x is west and y is east.</noscript>
+<section class="graph" aria-label="Path with weights 3, one half, and 2">
+<div class="node"><span class="tile fixed west">West</span>Fixed</div>
+<div class="edge"><span>3</span></div>
+<div class="node"><button id="x" class="tile east">x</button><span>East</span></div>
+<div class="edge"><span>1/2</span></div>
+<div class="node"><button id="y" class="tile east">y</button><span>East</span></div>
+<div class="edge"><span>2</span></div>
+<div class="node"><span class="tile fixed east">East</span>Fixed</div>
+</section>
+<div class="result" role="status" aria-atomic="true">
+<div class="stat">Your cost<strong id="cost">3</strong></div>
+<div class="stat">Gap to best<strong id="gap">5/2</strong></div>
+<p id="hint"></p>
+</div>
+<div class="actions"><button id="best">Show optimum</button><button id="reset">Reset</button></div>
+<details>
+<summary>Why is this optimal?</summary>
+<p>Any path from West to East has to change sides at least once. The cheapest edge costs 1/2. Assign x to West and y to East, and only that edge crosses. No other assignment can cost less.</p>
+<p>This page calculates the four possible assignments for one example. To solve the same graph with the Python package, run this command in the extracted folder.</p>
+<pre>python -m hivetabs examples/path.json</pre>
+<p>Try your current labels in Python with the same graph.</p>
+<pre id="snippet"></pre>
+</details>
+</article>
+<article id="precision">
+<p class="tag">02 · Check the arithmetic</p>
+<h2>When do two different costs look equal?</h2>
+<p>One assignment costs exactly 1. The other costs 1 plus a tiny extra amount. Move the last digit to see when your browser rounds away the difference.</p>
+<div class="shift"><label for="digits">Decimal places</label><input id="digits" type="range" min="1" max="18" value="18"><output for="digits" id="places">18</output></div>
+<div class="compare">
+<div><small>Exact decimal input</small><code id="exact"></code></div>
+<div><small>Browser number (binary64)</small><code id="rounded"></code></div>
+</div>
+<p id="verdict" aria-live="polite"></p>
+<details><summary>Reproduce the 18-place case in Python</summary>
+<p>Keep exact decimals in quotes in the JSON file. The checker reads them as fractions. Once a number has been rounded, the lost digits cannot be reconstructed.</p>
+<pre>python -m hivetabs examples/near-tie.json --check examples/near-tie-candidate.json</pre>
+<p>Exit code 1 means a cheaper labeling exists. Moving x west saves exactly 1/10¹⁸.</p>
+</details>
+</article>
+<article id="speed">
+<p class="tag">03 · Compare exact methods</p>
+<h2>When is it faster to skip branches?</h2>
+<p>HiveTabs and exhaustive enumeration agreed on all 360 synthetic graphs. Compare their median times on the same machine. Each group contains 120 graphs.</p>
+<div class="switch" role="group" aria-label="Search space">
+<button data-size="0" aria-pressed="false">Small</button>
+<button data-size="1" aria-pressed="false">Medium</button>
+<button data-size="2" aria-pressed="true">Large</button>
+</div>
+<section class="chart" aria-live="polite" aria-label="Timing comparison">
+<p id="range" class="tag"></p>
+<div class="row">HiveTabs <b id="hiveTime"></b></div>
+<div class="track"><div id="hiveBar"></div></div>
+<div class="row">Enumeration <b id="enumTime"></b></div>
+<div class="track"><div id="enumBar"></div></div>
+<p id="reading"></p>
+</section>
+<p>Shorter is faster. Bars share a scale within each group. These are recorded Python results, not a speed test of your browser. The largest graphs here still have at most 12 free vertices.</p>
+<p class="guide">Only two terminals? A dedicated minimum-cut solver is worth trying. NetworkX beat HiveTabs on 31 of the 40 largest two-terminal cases.</p>
+<div class="linkrow"><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck/tree/main/benchmarks">Methods and raw data ↗</a><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck/blob/main/RESEARCH.md">Research goals ↗</a></div>
+</article>
+<article>
+<p class="tag">04 · Test your own solver</p>
+<h2>Turn a disagreement into a test</h2>
+<p>HiveTabs is a small reference tool for developers, researchers and students. Give it a graph and your proposed labels. It reports the exact cost and, when the search finishes, a best assignment. If it hits a limit, the result stays inconclusive.</p>
+<p class="guide">Download the source ZIP, extract it, then use Python 3.11 or newer inside the folder. No extra libraries are required.</p>
+<pre>python -m hivetabs examples/path.json --check examples/optimal.json</pre>
+<div class="linkrow"><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck/releases/latest">Download a release ↗</a><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck#use-your-own-data">Input format ↗</a><a href="https://github.com/MICHO123AZ/hivetabs-graphcheck/issues/new/choose">Contribute a case ↗</a></div>
+</article>
+<footer>HiveTabs GraphCheck · The examples run in your browser. No uploads or analytics.</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const vertices = [byId('x'), byId('y')];
+const edges = [...document.querySelectorAll('.edge')];
+const side = ['West','East'];
+const weights = [6,1,4]; // integer half-units
+const show = n => n % 2 ? n + '/2' : String(n / 2);
+let labels = [0,1,1,1];
+function draw(){
+  vertices.forEach((v,i)=>{
+    const s = side[labels[i+1]];
+    v.className = 'tile ' + s.toLowerCase();
+    v.setAttribute('aria-label', v.id + ' is ' + s + '. Switch to ' + side[1-labels[i+1]]);
+    v.nextElementSibling.textContent = s;
+  });
+  const charges = [];
+  edges.forEach((edge,i)=>{
+    const cut = labels[i] !== labels[i+1];
+    edge.classList.toggle('cut',cut);
+    if(cut) charges.push(weights[i]);
+  });
+  const total = charges.reduce((a,b)=>a+b,0);
+  byId('cost').textContent = show(total);
+  byId('gap').textContent = show(total-1);
+  byId('hint').textContent = total===1 ? 'Optimal. Only the lightest edge crosses.' :
+    charges.length===3 ? 'All three edges cross. You pay 3 + 1/2 + 2.' :
+    'One edge crosses. Can you move the cut to a lighter edge?';
+  byId('snippet').textContent = 'import json\nfrom pathlib import Path\nfrom hivetabs import Instance\n\ng = Instance(json.loads(Path("examples/path.json").read_text()))\nprint(g.score(' +
+    JSON.stringify({x:side[labels[1]].toLowerCase(),y:side[labels[2]].toLowerCase()}) + '))';
+}
+vertices.forEach((v,i)=>v.onclick=()=>{labels[i+1]=1-labels[i+1];draw()});
+byId('best').onclick=()=>{labels=[0,0,1,1];draw()};
+byId('reset').onclick=()=>{labels=[0,1,1,1];draw()};
+draw();
+function precision(){
+  const places=Number(byId('digits').value);
+  const exact='1.'+'0'.repeat(places-1)+'1';
+  const rounded=Number(exact);
+  byId('places').value=String(places);
+  byId('exact').textContent=exact;
+  byId('rounded').textContent=String(rounded);
+  byId('verdict').textContent=rounded===1
+      ? 'False tie. Both browser numbers are 1, but the second assignment costs more.'
+      : 'The browser can still distinguish these costs. Try 16 decimal places.';
+}
+byId('digits').oninput=precision;
+precision();
+const recorded=[
+  ['8–64',0.1845,0.0842,0],
+  ['243–256',0.4691,0.4934,66],
+  ['4,096–6,561',1.1690,11.5322,119]
+];
+const sizes=[...document.querySelectorAll('[data-size]')];
+function chart(index){
+  const [range,h,e,wins]=recorded[index];
+  sizes.forEach((v,i)=>v.setAttribute('aria-pressed',String(index===i)));
+  byId('range').textContent=range+' assignments per graph';
+  for(const [key,value] of [['hive',h],['enum',e]]){
+    byId(key+'Time').textContent=value.toFixed(4)+' ms';
+    byId(key+'Bar').style.width=(100*value/Math.max(h,e))+'%';
+  }
+  byId('reading').textContent='HiveTabs was faster on '+wins+' of 120 graphs. '+
+    ['Checking every assignment won on these tiny inputs.','Neither method won consistently.','Pruning often saved time on this group.'][index];
+}
+sizes.forEach((v,i)=>v.onclick=()=>chart(i));
+chart(2);
+</script>
+</body>
+</html>
