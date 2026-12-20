@@ -1,0 +1,20 @@
+# Only source, public documentation and synthetic examples belong here.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/CONTRIBUTING.md
+!/pyproject.toml
+!/hivetabs/
+!/hivetabs/*.py
+!/tests/
+!/tests/test_*.py
+!/examples/
+!/examples/*.json
+!/assets/
+!/assets/hivetabs.png
+!/demo.html
+!/.github/
+!/.github/workflows/
+!/.github/workflows/test.yml

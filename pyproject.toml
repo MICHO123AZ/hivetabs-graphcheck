@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hivetabs-graphcheck"
+version = "0.1.0"
+description = "Exact reference checks for small weighted graph 0-extension problems"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+hivetabs = "hivetabs.__main__:main"
+
+[tool.setuptools]
+packages = ["hivetabs"]

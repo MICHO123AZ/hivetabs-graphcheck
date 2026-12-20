@@ -1,0 +1,6 @@
+{
+  "vertices": ["west", "x", "y", "east"],
+  "terminals": ["west", "east"],
+  "distances": [[0, 1], [1, 0]],
+  "edges": [["west", "x", 3], ["x", "y", "1/2"], ["y", "east", 2]]
+}
